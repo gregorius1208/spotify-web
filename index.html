@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UI Spotify-Style — HTML + CSS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ====== Base & Theme ====== */
+    :root{
+      --bg: #0f0f10;
+      --bg-elev: #18181b;
+      --panel: #1f1f24;
+      --muted: #a1a1aa;
+      --text: #ededf0;
+      --brand: #1ed760; /* Spotify green vibe */
+      --brand-2: #20e07a;
+      --accent: #3b82f6;
+      --card: #151518;
+      --chip: #2a2a30;
+      --radius: 16px;
+      --radius-lg: 20px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 70% -10%, rgba(30,215,96,.12), transparent 60%),
+                  radial-gradient(800px 400px at 10% -10%, rgba(59,130,246,.12), transparent 60%),
+                  var(--bg);
+      line-height:1.5;
+      overflow:hidden; /* we manage scrolling in main */
+    }
+
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+    button{font:inherit}
+
+    /* ====== Layout ====== */
+    .app{
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 1fr 92px; /* 92px for player */
+      grid-template-areas:
+        "sidebar main"
+        "player player";
+      height:100dvh;
+      gap:14px;
+      padding:14px;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      grid-area: sidebar;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, var(--bg-elev), var(--panel));
+      box-shadow: var(--shadow);
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      padding:16px 18px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .brand svg{filter:drop-shadow(0 6px 16px rgba(30,215,96,.25))}
+    .brand-name{font-weight:700;letter-spacing:.2px}
+
+    .nav{
+      padding:10px;
+      display:grid;gap:6px;
+    }
+    .nav a{
+      display:flex;align-items:center;gap:12px;
+      padding:10px 12px;
+      border-radius:12px;
+      color:var(--muted);
+    }
+    .nav a:hover, .nav a.is-active{
+      background:var(--chip);
+      color:var(--text);
+    }
+
+    .library{
+      margin-top:10px;
+      padding:10px;
+    }
+    .chip-row{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{
+      background:var(--chip);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;color:var(--muted);
+    }
+
+    .playlists{
+      margin-top:12px;
+      display:flex;flex-direction:column;gap:8px;
+      min-height:0; /* allow internal scroll */
+      overflow:auto;
+      padding-right:6px;
+    }
+    .playlist-item{
+      display:flex;align-items:center;gap:10px;
+      padding:8px;
+      border-radius:12px;
+      cursor:pointer;color:var(--muted);
+    }
+    .playlist-item:hover{background:var(--chip);color:var(--text)}
+    .cover-sq{
+      width:40px;height:40px;border-radius:8px;
+      background:linear-gradient(135deg, #3b82f6, #9333ea);
+      flex:none;
+    }
+
+    /* Main */
+    .main{
+      grid-area: main;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(32,224,122,.07), rgba(32,224,122,0) 220px), var(--panel);
+      box-shadow: var(--shadow);
+      display:flex;flex-direction:column;min-height:0; /* so header stays and content scrolls */
+    }
+
+    .topbar{
+      display:flex;align-items:center;gap:14px;
+      padding:16px 18px;
+      position:sticky;top:0;z-index:5;
+      background:linear-gradient(180deg, rgba(15,15,16,.9), rgba(15,15,16,.65));
+      backdrop-filter: blur(10px);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+    }
+    .search{
+      flex:1;position:relative;
+    }
+    .search input{
+      width:100%;
+      background:#101014;
+      border:1px solid rgba(255,255,255,.08);
+      color:var(--text);
+      padding:10px 14px 10px 40px;
+      border-radius:999px;
+      outline:none;
+    }
+    .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.7}
+
+    .userpill{
+      display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:999px;background:var(--chip);
+    }
+    .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#f59e0b,#22c55e,#3b82f6);}
+
+    .scroll{
+      padding: 6px 18px 18px 18px;
+      overflow:auto; /* main scroll */
+    }
+
+    .section{margin-top:18px}
+    .section h2{margin:0 0 12px;font-size:20px}
+
+    .cards{display:grid;grid-template-columns: repeat(6, minmax(0,1fr));gap:14px}
+    @media (max-width: 1200px){.cards{grid-template-columns: repeat(4, minmax(0,1fr));}}
+    @media (max-width: 820px){.cards{grid-template-columns: repeat(2, minmax(0,1fr));}}
+    @media (max-width: 520px){.cards{grid-template-columns: repeat(1, minmax(0,1fr));}}
+
+    .card{
+      background:var(--card);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:14px;
+      overflow:hidden;
+      transition: transform .15s ease, background .2s ease;
+      cursor:pointer;
+    }
+    .card:hover{transform: translateY(-4px);background: #1a1a1d}
+    .thumb{aspect-ratio:1/1;background:linear-gradient(135deg,#f59e0b,#ef4444);}
+    .card .body{padding:12px}
+    .subtitle{color:var(--muted);font-size:12px;margin-top:4px}
+
+    /* Table-like list */
+    .tracklist{
+      margin-top:10px;
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    .thead, .trow{
+      display:grid;grid-template-columns: 40px 1fr 1fr 90px;gap:12px;align-items:center;
+      padding:10px 12px;
+    }
+    .thead{background:#131318;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .trow{border-top:1px solid rgba(255,255,255,.06)}
+    .trow:hover{background:#16161b}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+
+    /* Player */
+    .player{
+      grid-area: player;
+      position:sticky;bottom:0;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, #121214, #0f0f10);
+      border:1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+      display:grid;grid-template-columns: 1.2fr 1fr 1.2fr;align-items:center;
+      gap:10px;padding:12px 16px;
+    }
+    .now{display:flex;align-items:center;gap:12px}
+    .now .cover-sq{width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#14b8a6)}
+    .meta small{display:block;color:var(--muted);font-size:12px}
+    .controls{display:flex;flex-direction:column;gap:8px;align-items:center}
+    .btnrow{display:flex;gap:10px;align-items:center}
+    .btn{
+      display:grid;place-items:center;
+      width:36px;height:36px;border-radius:999px;
+      background:var(--chip);border:1px solid rgba(255,255,255,.06);
+    }
+    .btn.play{width:44px;height:44px;background:linear-gradient(135deg,var(--brand),var(--brand-2));}
+    .progress{
+      display:flex;align-items:center;gap:10px;font-variant-numeric: tabular-nums;
+      width:min(560px, 70%);
+    }
+    .bar{height:6px;background:#26262c;border-radius:999px;flex:1;position:relative;overflow:hidden}
+    .bar::after{content:"";position:absolute;inset:0;right:40%;background:linear-gradient(90deg,var(--brand),var(--brand-2));}
+
+    .right{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+    .vol{width:140px}
+
+    /* Utilities */
+    .muted{color:var(--muted)}
+    .ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* Scrollbars */
+    .playlists, .scroll{scrollbar-width: thin; scrollbar-color: #3a3a40 transparent}
+    .playlists::-webkit-scrollbar, .scroll::-webkit-scrollbar{height:8px;width:8px}
+    .playlists::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb{background:#3a3a40;border-radius:999px}
+
+    /* Responsive: collapse sidebar */
+    @media (max-width: 980px){
+      .app{grid-template-columns: 80px 1fr}
+      .brand-name, .nav span, .library h4, .chip-row, .playlist-item span{display:none}
+      .sidebar{padding-bottom:10px}
+    }
+    @media (max-width: 700px){
+      .player{grid-template-columns: 1fr; gap:12px; text-align:center}
+      .progress{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <!-- Simple SVG "equalizer" logo -->
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="10" width="4" height="8" rx="1.2" fill="url(#g1)"/>
+          <rect x="9" y="6" width="4" height="12" rx="1.2" fill="url(#g1)"/>
+          <rect x="16" y="12" width="4" height="6" rx="1.2" fill="url(#g1)"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#1ED760"/>
+              <stop offset="1" stop-color="#20E07A"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="brand-name">SpotiStyle</div>
+      </div>
+
+      <nav class="nav">
+        <a class="is-active" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l10 9h-3v9h-6v-6H11v6H5v-9H2l10-9z"/></svg><span>Beranda</span></a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 21l-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg><span>Jelajah</span></a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16v2H4zM4 9h16v2H4zM4 14h10v2H4z"/></svg><span>Radio</span></a>
+      </nav>
+
+      <div class="library">
+        <h4 style="margin:0 0 8px">Perpustakaan</h4>
+        <div class="chip-row">
+          <span class="chip">Playlist</span>
+          <span class="chip">Album</span>
+          <span class="chip">Podcast</span>
+          <span class="chip">Artist</span>
+        </div>
+
+        <div class="playlists">
+          <div class="playlist-item"><div class="cover-sq"></div><span class="ellipsis">Lagu Favorit</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#8b5cf6,#06b6d4)"></div><span class="ellipsis">Lofi Coding • 2025</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#f97316,#ef4444)"></div><span class="ellipsis">Workout Bangers</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#22c55e,#3b82f6)"></div><span class="ellipsis">Indo Hits</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)"></div><span class="ellipsis">Chill & Focus</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#14b8a6,#22c55e)"></div><span class="ellipsis">90s Throwback</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#eab308,#22c55e)"></div><span class="ellipsis">Road Trip</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#3b82f6,#22c55e)"></div><span class="ellipsis">Acoustic Sunday</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#ef4444,#3b82f6)"></div><span class="ellipsis">K-Pop Fresh</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="topbar">
+        <div class="search">
+          <input placeholder="Cari lagu, artis, atau podcast" aria-label="Cari" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 21l-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>
+        </div>
+        <div class="userpill">
+          <div class="avatar"></div>
+          <strong>Grey</strong>
+        </div>
+      </div>
+
+      <div class="scroll">
+        <!-- Hero chips -->
+        <div class="chip-row">
+          <span class="chip">Untuk Anda</span>
+          <span class="chip">Baru Rilis</span>
+          <span class="chip">Top 50</span>
+          <span class="chip">Podcasts</span>
+          <span class="chip">Indie</span>
+        </div>
+
+        <!-- Sections -->
+        <section class="section">
+          <h2>Good Evening</h2>
+          <div class="cards">
+            <!-- Card -->
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#22c55e,#93c5fd)"></div>
+              <div class="body">
+                <div class="ellipsis">Daily Mix 1</div>
+                <div class="subtitle ellipsis">Billie Eilish, Joji, keshi, dll.</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#e879f9,#22d3ee)"></div>
+              <div class="body">
+                <div class="ellipsis">Daily Mix 2</div>
+                <div class="subtitle ellipsis">K-Pop, J-Pop</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#fca5a5,#fde047)"></div>
+              <div class="body">
+                <div class="ellipsis">Mood Booster</div>
+                <div class="subtitle ellipsis">Energetic Pop</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#60a5fa,#34d399)"></div>
+              <div class="body">
+                <div class="ellipsis">Coding Beats</div>
+                <div class="subtitle ellipsis">Lofi, Synthwave</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#f59e0b,#ef4444)"></div>
+              <div class="body">
+                <div class="ellipsis">Workout Mix</div>
+                <div class="subtitle ellipsis">EDM, Hip-Hop</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#a78bfa,#22c55e)"></div>
+              <div class="body">
+                <div class="ellipsis">Indo Chill</div>
+                <div class="subtitle ellipsis">Akustik, Pop Indo</div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Hits Terbaru</h2>
+          <div class="tracklist">
+            <div class="thead">
+              <div>#</div><div>Judul</div><div>Album</div><div>Durasi</div>
+            </div>
+            <!-- Row -->
+            <div class="trow">
+              <div class="dot"></div>
+              <div>
+                <div class="ellipsis">Headlights</div>
+                <div class="muted" style="font-size:12px">NEON • 2025</div>
+              </div>
+              <div class="ellipsis muted">Midnight Drive</div>
+              <div class="muted">3:42</div>
+            </div>
+            <div class="trow">
+              <div class="dot" style="background:#f59e0b"></div>
+              <div>
+                <div class="ellipsis">Starlit</div>
+                <div class="muted" style="font-size:12px">Astral • 2025</div>
+              </div>
+              <div class="ellipsis muted">Nova</div>
+              <div class="muted">4:07</div>
+            </div>
+            <div class="trow">
+              <div class="dot" style="background:#3b82f6"></div>
+              <div>
+                <div class="ellipsis">Seaside</div>
+                <div class="muted" style="font-size:12px">Calm • 2024</div>
+              </div>
+              <div class="ellipsis muted">Blue Hour</div>
+              <div class="muted">2:58</div>
+            </div>
+            <div class="trow">
+              <div class="dot" style="background:#ef4444"></div>
+              <div>
+                <div class="ellipsis">Back Again</div>
+                <div class="muted" style="font-size:12px">Revive • 2025</div>
+              </div>
+              <div class="ellipsis muted">Restart</div>
+              <div class="muted">3:15</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Rekomendasi Untuk Anda</h2>
+          <div class="cards">
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#ef4444,#22c55e)"></div>
+              <div class="body">
+                <div class="ellipsis">Peaceful Piano</div>
+                <div class="subtitle ellipsis">Instrumental</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#22c55e,#3b82f6)"></div>
+              <div class="body">
+                <div class="ellipsis">Deep Focus</div>
+                <div class="subtitle ellipsis">Ambient</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#a78bfa,#ef4444)"></div>
+              <div class="body">
+                <div class="ellipsis">Retro Vibes</div>
+                <div class="subtitle ellipsis">Synthwave</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#06b6d4,#fde047)"></div>
+              <div class="body">
+                <div class="ellipsis">Indo Akustik</div>
+                <div class="subtitle ellipsis">Akustik</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#9333ea,#3b82f6)"></div>
+              <div class="body">
+                <div class="ellipsis">Sleep</div>
+                <div class="subtitle ellipsis">White Noise</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#22c55e,#ef4444)"></div>
+              <div class="body">
+                <div class="ellipsis">Top Indonesia</div>
+                <div class="subtitle ellipsis">Chart</div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PLAYER -->
+    <footer class="player">
+      <div class="now">
+        <div class="cover-sq"></div>
+        <div class="meta">
+          <strong class="ellipsis">Headlights</strong>
+          <small class="ellipsis">NEON — Midnight Drive</small>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="btnrow">
+          <button class="btn" aria-label="Shuffle"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h3l5 6-5 6H4l5-6zM14 4h6v4h-2V6h-4zM16 20h4v-2h2v4h-6z"/></svg></button>
+          <button class="btn" aria-label="Prev"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM20 6l-10 6 10 6z"/></svg></button>
+          <button class="btn play" aria-label="Play"><svg width="20" height="20" viewBox="0 0 24 24" fill="#0f0f10"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="btn" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10 6L4 18z"/></svg></button>
+          <button class="btn" aria-label="Repeat"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v4l4-4-4-4v3H6a5 5 0 0 0-5 5h2a3 3 0 0 1 3-3zm10 10H7v-4l-4 4 4 4v-3h11a5 5 0 0 0 5-5h-2a3 3 0 0 1-3 3z"/></svg></button>
+        </div>
+        <div class="progress">
+          <span class="muted" style="font-size:12px">1:14</span>
+          <div class="bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"></div>
+          <span class="muted" style="font-size:12px">3:42</span>
+        </div>
+      </div>
+
+      <div class="right">
+        <button class="btn" aria-label="Queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3zm0 5h12v2H3zm0 5h8v2H3z"/></svg></button>
+        <button class="btn" aria-label="Device"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18v10H3zM1 17h22v2H1z"/></svg></button>
+        <div class="progress vol">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5 10v4h3l4 3V7L8 10H5z"/></svg>
+          <div class="bar" style="height:6px"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UI Spotify-Style — HTML + CSS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ====== Base & Theme ====== */
+    :root{
+      --bg: #0f0f10;
+      --bg-elev: #18181b;
+      --panel: #1f1f24;
+      --muted: #a1a1aa;
+      --text: #ededf0;
+      --brand: #1ed760; /* Spotify green vibe */
+      --brand-2: #20e07a;
+      --accent: #3b82f6;
+      --card: #151518;
+      --chip: #2a2a30;
+      --radius: 16px;
+      --radius-lg: 20px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 70% -10%, rgba(30,215,96,.12), transparent 60%),
+                  radial-gradient(800px 400px at 10% -10%, rgba(59,130,246,.12), transparent 60%),
+                  var(--bg);
+      line-height:1.5;
+      overflow:hidden; /* we manage scrolling in main */
+    }
+
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+    button{font:inherit}
+
+    /* ====== Layout ====== */
+    .app{
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 1fr 92px; /* 92px for player */
+      grid-template-areas:
+        "sidebar main"
+        "player player";
+      height:100dvh;
+      gap:14px;
+      padding:14px;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      grid-area: sidebar;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, var(--bg-elev), var(--panel));
+      box-shadow: var(--shadow);
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      padding:16px 18px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .brand svg{filter:drop-shadow(0 6px 16px rgba(30,215,96,.25))}
+    .brand-name{font-weight:700;letter-spacing:.2px}
+
+    .nav{
+      padding:10px;
+      display:grid;gap:6px;
+    }
+    .nav a{
+      display:flex;align-items:center;gap:12px;
+      padding:10px 12px;
+      border-radius:12px;
+      color:var(--muted);
+    }
+    .nav a:hover, .nav a.is-active{
+      background:var(--chip);
+      color:var(--text);
+    }
+
+    .library{
+      margin-top:10px;
+      padding:10px;
+    }
+    .chip-row{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{
+      background:var(--chip);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;color:var(--muted);
+    }
+
+    .playlists{
+      margin-top:12px;
+      display:flex;flex-direction:column;gap:8px;
+      min-height:0; /* allow internal scroll */
+      overflow:auto;
+      padding-right:6px;
+    }
+    .playlist-item{
+      display:flex;align-items:center;gap:10px;
+      padding:8px;
+      border-radius:12px;
+      cursor:pointer;color:var(--muted);
+    }
+    .playlist-item:hover{background:var(--chip);color:var(--text)}
+    .cover-sq{
+      width:40px;height:40px;border-radius:8px;
+      background:linear-gradient(135deg, #3b82f6, #9333ea);
+      flex:none;
+    }
+
+    /* Main */
+    .main{
+      grid-area: main;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(32,224,122,.07), rgba(32,224,122,0) 220px), var(--panel);
+      box-shadow: var(--shadow);
+      display:flex;flex-direction:column;min-height:0; /* so header stays and content scrolls */
+    }
+
+    .topbar{
+      display:flex;align-items:center;gap:14px;
+      padding:16px 18px;
+      position:sticky;top:0;z-index:5;
+      background:linear-gradient(180deg, rgba(15,15,16,.9), rgba(15,15,16,.65));
+      backdrop-filter: blur(10px);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+    }
+    .search{
+      flex:1;position:relative;
+    }
+    .search input{
+      width:100%;
+      background:#101014;
+      border:1px solid rgba(255,255,255,.08);
+      color:var(--text);
+      padding:10px 14px 10px 40px;
+      border-radius:999px;
+      outline:none;
+    }
+    .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.7}
+
+    .userpill{
+      display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:999px;background:var(--chip);
+    }
+    .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#f59e0b,#22c55e,#3b82f6);}
+
+    .scroll{
+      padding: 6px 18px 18px 18px;
+      overflow:auto; /* main scroll */
+    }
+
+    .section{margin-top:18px}
+    .section h2{margin:0 0 12px;font-size:20px}
+
+    .cards{display:grid;grid-template-columns: repeat(6, minmax(0,1fr));gap:14px}
+    @media (max-width: 1200px){.cards{grid-template-columns: repeat(4, minmax(0,1fr));}}
+    @media (max-width: 820px){.cards{grid-template-columns: repeat(2, minmax(0,1fr));}}
+    @media (max-width: 520px){.cards{grid-template-columns: repeat(1, minmax(0,1fr));}}
+
+    .card{
+      background:var(--card);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:14px;
+      overflow:hidden;
+      transition: transform .15s ease, background .2s ease;
+      cursor:pointer;
+    }
+    .card:hover{transform: translateY(-4px);background: #1a1a1d}
+    .thumb{aspect-ratio:1/1;background:linear-gradient(135deg,#f59e0b,#ef4444);}
+    .card .body{padding:12px}
+    .subtitle{color:var(--muted);font-size:12px;margin-top:4px}
+
+    /* Table-like list */
+    .tracklist{
+      margin-top:10px;
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    .thead, .trow{
+      display:grid;grid-template-columns: 40px 1fr 1fr 90px;gap:12px;align-items:center;
+      padding:10px 12px;
+    }
+    .thead{background:#131318;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .trow{border-top:1px solid rgba(255,255,255,.06)}
+    .trow:hover{background:#16161b}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+
+    /* Player */
+    .player{
+      grid-area: player;
+      position:sticky;bottom:0;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, #121214, #0f0f10);
+      border:1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+      display:grid;grid-template-columns: 1.2fr 1fr 1.2fr;align-items:center;
+      gap:10px;padding:12px 16px;
+    }
+    .now{display:flex;align-items:center;gap:12px}
+    .now .cover-sq{width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#14b8a6)}
+    .meta small{display:block;color:var(--muted);font-size:12px}
+    .controls{display:flex;flex-direction:column;gap:8px;align-items:center}
+    .btnrow{display:flex;gap:10px;align-items:center}
+    .btn{
+      display:grid;place-items:center;
+      width:36px;height:36px;border-radius:999px;
+      background:var(--chip);border:1px solid rgba(255,255,255,.06);
+    }
+    .btn.play{width:44px;height:44px;background:linear-gradient(135deg,var(--brand),var(--brand-2));}
+    .progress{
+      display:flex;align-items:center;gap:10px;font-variant-numeric: tabular-nums;
+      width:min(560px, 70%);
+    }
+    .bar{height:6px;background:#26262c;border-radius:999px;flex:1;position:relative;overflow:hidden}
+    .bar::after{content:"";position:absolute;inset:0;right:40%;background:linear-gradient(90deg,var(--brand),var(--brand-2));}
+
+    .right{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+    .vol{width:140px}
+
+    /* Utilities */
+    .muted{color:var(--muted)}
+    .ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* Scrollbars */
+    .playlists, .scroll{scrollbar-width: thin; scrollbar-color: #3a3a40 transparent}
+    .playlists::-webkit-scrollbar, .scroll::-webkit-scrollbar{height:8px;width:8px}
+    .playlists::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb{background:#3a3a40;border-radius:999px}
+
+    /* Responsive: collapse sidebar */
+    @media (max-width: 980px){
+      .app{grid-template-columns: 80px 1fr}
+      .brand-name, .nav span, .library h4, .chip-row, .playlist-item span{display:none}
+      .sidebar{padding-bottom:10px}
+    }
+    @media (max-width: 700px){
+      .player{grid-template-columns: 1fr; gap:12px; text-align:center}
+      .progress{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <!-- Simple SVG "equalizer" logo -->
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="10" width="4" height="8" rx="1.2" fill="url(#g1)"/>
+          <rect x="9" y="6" width="4" height="12" rx="1.2" fill="url(#g1)"/>
+          <rect x="16" y="12" width="4" height="6" rx="1.2" fill="url(#g1)"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#1ED760"/>
+              <stop offset="1" stop-color="#20E07A"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="brand-name">SpotiStyle</div>
+      </div>
+
+      <nav class="nav">
+        <a class="is-active" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l10 9h-3v9h-6v-6H11v6H5v-9H2l10-9z"/></svg><span>Beranda</span></a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 21l-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg><span>Jelajah</span></a>
+        <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16v2H4zM4 9h16v2H4zM4 14h10v2H4z"/></svg><span>Radio</span></a>
+      </nav>
+
+      <div class="library">
+        <h4 style="margin:0 0 8px">Perpustakaan</h4>
+        <div class="chip-row">
+          <span class="chip">Playlist</span>
+          <span class="chip">Album</span>
+          <span class="chip">Podcast</span>
+          <span class="chip">Artist</span>
+        </div>
+
+        <div class="playlists">
+          <div class="playlist-item"><div class="cover-sq"></div><span class="ellipsis">Lagu Favorit</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#8b5cf6,#06b6d4)"></div><span class="ellipsis">Lofi Coding • 2025</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#f97316,#ef4444)"></div><span class="ellipsis">Workout Bangers</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#22c55e,#3b82f6)"></div><span class="ellipsis">Indo Hits</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)"></div><span class="ellipsis">Chill & Focus</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#14b8a6,#22c55e)"></div><span class="ellipsis">90s Throwback</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#eab308,#22c55e)"></div><span class="ellipsis">Road Trip</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#3b82f6,#22c55e)"></div><span class="ellipsis">Acoustic Sunday</span></div>
+          <div class="playlist-item"><div class="cover-sq" style="background:linear-gradient(135deg,#ef4444,#3b82f6)"></div><span class="ellipsis">K-Pop Fresh</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="topbar">
+        <div class="search">
+          <input placeholder="Cari lagu, artis, atau podcast" aria-label="Cari" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 21l-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>
+        </div>
+        <div class="userpill">
+          <div class="avatar"></div>
+          <strong>Grey</strong>
+        </div>
+      </div>
+
+      <div class="scroll">
+        <!-- Hero chips -->
+        <div class="chip-row">
+          <span class="chip">Untuk Anda</span>
+          <span class="chip">Baru Rilis</span>
+          <span class="chip">Top 50</span>
+          <span class="chip">Podcasts</span>
+          <span class="chip">Indie</span>
+        </div>
+
+        <!-- Sections -->
+        <section class="section">
+          <h2>Good Evening</h2>
+          <div class="cards">
+            <!-- Card -->
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#22c55e,#93c5fd)"></div>
+              <div class="body">
+                <div class="ellipsis">Daily Mix 1</div>
+                <div class="subtitle ellipsis">Billie Eilish, Joji, keshi, dll.</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#e879f9,#22d3ee)"></div>
+              <div class="body">
+                <div class="ellipsis">Daily Mix 2</div>
+                <div class="subtitle ellipsis">K-Pop, J-Pop</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#fca5a5,#fde047)"></div>
+              <div class="body">
+                <div class="ellipsis">Mood Booster</div>
+                <div class="subtitle ellipsis">Energetic Pop</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#60a5fa,#34d399)"></div>
+              <div class="body">
+                <div class="ellipsis">Coding Beats</div>
+                <div class="subtitle ellipsis">Lofi, Synthwave</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#f59e0b,#ef4444)"></div>
+              <div class="body">
+                <div class="ellipsis">Workout Mix</div>
+                <div class="subtitle ellipsis">EDM, Hip-Hop</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#a78bfa,#22c55e)"></div>
+              <div class="body">
+                <div class="ellipsis">Indo Chill</div>
+                <div class="subtitle ellipsis">Akustik, Pop Indo</div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Hits Terbaru</h2>
+          <div class="tracklist">
+            <div class="thead">
+              <div>#</div><div>Judul</div><div>Album</div><div>Durasi</div>
+            </div>
+            <!-- Row -->
+            <div class="trow">
+              <div class="dot"></div>
+              <div>
+                <div class="ellipsis">Headlights</div>
+                <div class="muted" style="font-size:12px">NEON • 2025</div>
+              </div>
+              <div class="ellipsis muted">Midnight Drive</div>
+              <div class="muted">3:42</div>
+            </div>
+            <div class="trow">
+              <div class="dot" style="background:#f59e0b"></div>
+              <div>
+                <div class="ellipsis">Starlit</div>
+                <div class="muted" style="font-size:12px">Astral • 2025</div>
+              </div>
+              <div class="ellipsis muted">Nova</div>
+              <div class="muted">4:07</div>
+            </div>
+            <div class="trow">
+              <div class="dot" style="background:#3b82f6"></div>
+              <div>
+                <div class="ellipsis">Seaside</div>
+                <div class="muted" style="font-size:12px">Calm • 2024</div>
+              </div>
+              <div class="ellipsis muted">Blue Hour</div>
+              <div class="muted">2:58</div>
+            </div>
+            <div class="trow">
+              <div class="dot" style="background:#ef4444"></div>
+              <div>
+                <div class="ellipsis">Back Again</div>
+                <div class="muted" style="font-size:12px">Revive • 2025</div>
+              </div>
+              <div class="ellipsis muted">Restart</div>
+              <div class="muted">3:15</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Rekomendasi Untuk Anda</h2>
+          <div class="cards">
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#ef4444,#22c55e)"></div>
+              <div class="body">
+                <div class="ellipsis">Peaceful Piano</div>
+                <div class="subtitle ellipsis">Instrumental</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#22c55e,#3b82f6)"></div>
+              <div class="body">
+                <div class="ellipsis">Deep Focus</div>
+                <div class="subtitle ellipsis">Ambient</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#a78bfa,#ef4444)"></div>
+              <div class="body">
+                <div class="ellipsis">Retro Vibes</div>
+                <div class="subtitle ellipsis">Synthwave</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#06b6d4,#fde047)"></div>
+              <div class="body">
+                <div class="ellipsis">Indo Akustik</div>
+                <div class="subtitle ellipsis">Akustik</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#9333ea,#3b82f6)"></div>
+              <div class="body">
+                <div class="ellipsis">Sleep</div>
+                <div class="subtitle ellipsis">White Noise</div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="thumb" style="background:linear-gradient(135deg,#22c55e,#ef4444)"></div>
+              <div class="body">
+                <div class="ellipsis">Top Indonesia</div>
+                <div class="subtitle ellipsis">Chart</div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PLAYER -->
+    <footer class="player">
+      <div class="now">
+        <div class="cover-sq"></div>
+        <div class="meta">
+          <strong class="ellipsis">Headlights</strong>
+          <small class="ellipsis">NEON — Midnight Drive</small>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="btnrow">
+          <button class="btn" aria-label="Shuffle"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h3l5 6-5 6H4l5-6zM14 4h6v4h-2V6h-4zM16 20h4v-2h2v4h-6z"/></svg></button>
+          <button class="btn" aria-label="Prev"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM20 6l-10 6 10 6z"/></svg></button>
+          <button class="btn play" aria-label="Play"><svg width="20" height="20" viewBox="0 0 24 24" fill="#0f0f10"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="btn" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10 6L4 18z"/></svg></button>
+          <button class="btn" aria-label="Repeat"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v4l4-4-4-4v3H6a5 5 0 0 0-5 5h2a3 3 0 0 1 3-3zm10 10H7v-4l-4 4 4 4v-3h11a5 5 0 0 0 5-5h-2a3 3 0 0 1-3 3z"/></svg></button>
+        </div>
+        <div class="progress">
+          <span class="muted" style="font-size:12px">1:14</span>
+          <div class="bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"></div>
+          <span class="muted" style="font-size:12px">3:42</span>
+        </div>
+      </div>
+
+      <div class="right">
+        <button class="btn" aria-label="Queue"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3zm0 5h12v2H3zm0 5h8v2H3z"/></svg></button>
+        <button class="btn" aria-label="Device"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18v10H3zM1 17h22v2H1z"/></svg></button>
+        <div class="progress vol">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5 10v4h3l4 3V7L8 10H5z"/></svg>
+          <div class="bar" style="height:6px"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
